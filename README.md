@@ -19,7 +19,7 @@ Python 3.11 or newer.
 
 ```bash
 git clone https://github.com/jack-point13/arxiv-trends_quant-ph
-cd arxiv-trends
+cd arxiv-trends_quant-ph
 pip install .
 arxiv-trends            # the whole history of quant-ph
 ```
@@ -57,16 +57,16 @@ down with its date in [PREDICTIONS.md](PREDICTIONS.md).
 
 ## What it answers
 
-| Question                                                            | Figures |
-| ------------------------------------------------------------------- | ------- |
-| How many papers, with weekdays, holidays and deadlines taken out?   | 01-06   |
-| More people, more papers each, or smaller teams?                    | 07-13   |
-| When did the growth rate change, and how sure is that?              | 18-20   |
-| Is the limit of two submissions a month obeyed, and does it matter? | 22      |
-| Do the same people write more than before?                          | 23, 24  |
-| Have the papers themselves changed?                                 | 25      |
-| Which of these changes go beyond ordinary variation?                | 26      |
-| Was this Christmas like the others?                                 | 27      |
+| Question | Figures |
+| --- | --- |
+| How many papers, with weekdays, holidays and deadlines taken out? | 01-06 |
+| More people, more papers each, or smaller teams? | 07-13 |
+| When did the growth rate change, and how sure is that? | 18-20 |
+| Is the limit of two submissions a month obeyed, and does it matter? | 22 |
+| Do the same people write more than before? | 23, 24 |
+| Have the papers themselves changed? | 25 |
+| Which of these changes go beyond ordinary variation? | 26 |
+| Was this Christmas like the others? | 27 |
 
 Every option, output file and method is described in [docs/METHODS.md](docs/METHODS.md). The
 tests were tried on invented archives with known changes, see
@@ -94,7 +94,7 @@ python -m pytest -q     # no live requests: a local stand-in plays arXiv
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The fonts Inter and EB Garfuseramond come under
+MIT, see [LICENSE](LICENSE). The fonts Inter and EB Garamond come under
 their own open licences, see `src/arxiv_trends/fonts/`. The program was written with Claude
 (Anthropic) under the direction of the author. Thank you to arXiv for use of its open access
 interoperability.

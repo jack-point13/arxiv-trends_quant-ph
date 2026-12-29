@@ -7,5 +7,6 @@ authors:
     given-names: Jakub
     affiliation: "School of Physics, Trinity College Dublin"
 version: 1.0.0
+repository-code: "https://github.com/jack-point13/arxiv-trends_quant-ph"
 date-released: 2026-12-29
 license: MIT

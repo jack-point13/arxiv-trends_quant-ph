@@ -20,6 +20,9 @@ dependencies = [
     "patsy>=0.5.6",
 ]
 
+[project.urls]
+Repository = "https://github.com/jack-point13/arxiv-trends_quant-ph"
+
 [project.optional-dependencies]
 test = ["pytest>=8"]
 
