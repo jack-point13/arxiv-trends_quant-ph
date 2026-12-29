@@ -18,21 +18,33 @@ from .config import (ARXIV_START, ARXIV_TZ, DEFAULT_CATEGORY, DEFAULT_CONTACT,
 from .fetch import ArxivClient
 from .manifest import write_manifest
 from .records import OAI_START, OAI_URL, RecordCache, attach
-from .store import MonthCache, statuses_frame
+from .store import MonthCache, latest_fetch, statuses_frame
 
 log = logging.getLogger(__name__)
 
 
 def last_complete_day(now: datetime | None = None) -> date:
-    """The last day whose submissions are all visible in the API.
-
-    A paper becomes visible only when it is announced: submissions before the
-    14:00 ET cutoff appear that evening, later ones the next working evening,
-    and Friday-afternoon to Sunday submissions on Monday evening. Three days
-    back from today in US Eastern time is complete in every case; any ragged
-    tail left after that is trimmed by :func:`trim_ragged_tail`."""
+    """Yesterday in US Eastern time: the latest day worth asking for. Which of
+    the days received are really complete is read off the data, see
+    :func:`last_full_day`."""
     now = now or datetime.now(timezone.utc)
-    return (pd.Timestamp(now).tz_convert(ARXIV_TZ).date() - timedelta(days=3))
+    return pd.Timestamp(now).tz_convert(ARXIV_TZ).date() - timedelta(days=1)
+
+
+def last_full_day(cache: MonthCache, end: date, settled: int = 10) -> date:
+    """The last day up to ``end`` whose papers are all announced.
+
+    arXiv shows a paper once it is announced, and every announcement ends at a
+    14:00 US Eastern cut-off. So the day of the last visible paper is cut short,
+    and all days before it are full, however few papers a holiday brings. Days that were
+    ``settled`` days old when the data were fetched need no such care."""
+    fetched = latest_fetch(cache, end.replace(day=1), end)
+    if fetched is None or date.fromisoformat(fetched) - end > timedelta(days=settled):
+        return end
+    seen = cache.load_range(end - timedelta(days=30), date.fromisoformat(fetched))["published"].max()
+    if pd.isna(seen):
+        return end
+    return min(end, seen.tz_convert(ARXIV_TZ).date() - timedelta(days=1))
 
 
 @dataclass
@@ -142,6 +154,11 @@ def _run_category(cfg: RunConfig, category: str, client, out: Path, tag: str):
     daily = series.daily_counts(selected, cfg.start, cfg.end, cfg.day)
     daily = series.add_rolling(daily, windows=sorted({7, 30, cfg.window_days}))
     daily = series.mark_provisional(daily, PROVISIONAL_DAYS)
+    full = last_full_day(cache, cfg.end)
+    if full < cfg.end:
+        flags.append({"kind": "not-announced-yet", "where": "series", "severity": "info",
+                      "detail": f"the data end on {full}: later days were not fully announced when fetched"})
+        daily, selected = daily[:pd.Timestamp(full)], selected[selected["day"] <= pd.Timestamp(full)]
     if len(papers):
         first = selected["day"].min() if len(selected) else None
         log.info("%s: %d papers in range (%d with listing=%s); first paper on %s",
@@ -177,14 +194,6 @@ def run(cfg: RunConfig) -> RunResult:
         extras["control"] = (cfg.control, c_daily, c_sel)
 
     daily = trim_leading_zeros(daily)
-    daily, ragged = trim_ragged_tail(daily)                            # first, so that the last day with papers is last
-    if ragged:
-        flags.append({"kind": "ragged-tail", "where": "series", "severity": "info",
-                      "detail": f"dropped {ragged} incomplete day(s) at the end (not yet announced)"})
-    daily, partial = trim_partial_last_day(daily, papers)
-    if partial:
-        flags.append({"kind": "partial-last-day", "where": "series", "severity": "info",
-                      "detail": "last day dropped: nothing after arXiv's 14:00 US Eastern cut-off was visible yet"})
     selected = selected[(selected["day"] >= daily.index[0]) & (selected["day"] <= daily.index[-1])] \
         if len(daily) else selected
     if "describe" in cfg.stages:
@@ -202,7 +211,9 @@ def run(cfg: RunConfig) -> RunResult:
     if "authors" in cfg.stages and "submitter" in papers and (papers["submitter"] != "").any() and len(daily):
         def _tests():
             from .experiments import run as run_tests
-            extras["tests"] = run_tests(papers[papers["day"] >= daily.index[0]], daily.index[-1])
+            known = (papers["submitter"] != "").groupby(papers["day"]).mean()       # the records may reach less far
+            end = min(daily.index[-1], known.index[known >= 0.95][-1])
+            extras["tests"] = run_tests(papers[papers["day"] >= daily.index[0]], end)
             for name, t in extras["tests"].items():
                 t.round(4).to_csv(out / "tables" / f"{name if name.startswith('test') else 'record_' + name}.csv")
         _stage("tests", _tests, stages_run, skipped, flags)
@@ -228,7 +239,6 @@ def run(cfg: RunConfig) -> RunResult:
         st.set_mode(cfg.figure_style)
         try:
             from .figures.descriptive import Context, make_all
-            from .store import latest_fetch
             ctx = Context(cfg.category, cfg.listing, cfg.day, str(cfg.start if len(daily) == 0 else daily.index[0].date()),
                           str(cfg.end if len(daily) == 0 else daily.index[-1].date()), latest_fetch(MonthCache(cfg.cache_dir, cfg.category), cfg.start, cfg.end)
                           or date.today().isoformat(), events=tuple(extras.get("event_markers", ())))
@@ -273,39 +283,6 @@ def trim_leading_zeros(daily: pd.DataFrame, min_gap: int = 60) -> pd.DataFrame:
     return daily
 
 
-def trim_partial_last_day(daily: pd.DataFrame, papers: pd.DataFrame, min_papers: int = 15) -> tuple[pd.DataFrame, int]:
-    """Drop the last day when its papers stop at arXiv's 14:00 US Eastern
-    cut-off: later submissions are only announced with the next batch, which
-    can be days away around holidays."""
-    if len(daily) < 2 or not len(papers):
-        return daily, 0
-    et = pd.to_datetime(papers["published"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
-    day = et[et.dt.normalize() == daily.index[-1]]
-    if len(day) >= min_papers and day.max() < daily.index[-1] + pd.Timedelta(hours=14, minutes=5):
-        return daily.iloc[:-1], 1
-    return daily, 0
-
-
-def trim_ragged_tail(daily: pd.DataFrame, max_days: int = 4, frac: float = 0.25) -> tuple[pd.DataFrame, int]:
-    """Drop trailing days whose count is below ``frac`` of the median for the
-    same weekday over the previous eight weeks: submissions not yet
-    announced when the data were fetched."""
-    if len(daily) < 70:
-        return daily, 0
-    n = 0
-    papers = daily["papers"].to_numpy()
-    wd = daily.index.dayofweek
-    for k in range(1, max_days + 1):
-        i = len(daily) - k
-        ref = [papers[j] for j in range(i - 7, max(i - 57, -1), -7) if wd[j] == wd[i]]
-        med = float(np.median(ref)) if ref else 0.0
-        if med >= 4 and papers[i] < frac * med:
-            n = k
-        else:
-            break
-    return (daily.iloc[:-n], n) if n else (daily, 0)
-
-
 def make_figures(out, ctx, daily, extras):
     """All report figures, drawn from a view that starts where the series has
     settled (see figures.display). Returns (files, ctx, daily, extras) of the view."""
@@ -324,6 +301,9 @@ def make_figures(out, ctx, daily, extras):
     if "event_results" in fextras:
         from .figures.events import make_all as make_events
         files += make_events(out, fctx, fextras["event_results"], fextras["breaks"], fdaily)
+    if extras.get("christmas"):
+        from .figures.christmas import make_all as make_christmas
+        files += make_christmas(out, fctx, extras["christmas"])
     if extras.get("tests"):
         from .figures.tests import make_all as make_tests
         files += make_tests(out, fctx, extras["tests"])
@@ -355,6 +335,10 @@ def _describe(cfg: RunConfig, daily: pd.DataFrame, out: Path, extras: dict) -> N
     ws = weekday_structure(daily)
     ws.to_csv(out / "tables" / "weekday_structure.csv")
     extras["weekday_structure"] = ws
+    from . import christmas
+    extras["christmas"] = res = christmas.run(daily["papers"])
+    for name in ("years", "days", "growth", "test") if res else ():
+        res[name].round(4).to_csv(out / "tables" / f"christmas_{name}.csv", index=name != "days")
 
 
 def _seasonal(cfg: RunConfig, daily: pd.DataFrame, papers: pd.DataFrame, out: Path,

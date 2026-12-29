@@ -117,6 +117,13 @@ def build(out: Path, cfg, daily: pd.DataFrame, papers: pd.DataFrame, extras: dic
                 worst = x.loc[x["factor"].idxmin()]
                 a(f"- **Christmas:** the deepest day, {worst['term'].split(':', 1)[1]}, runs "
                   f"{100 * (1 - worst['factor']):.0f}% below an ordinary day.")
+        if extras.get("christmas"):
+            xm = extras["christmas"]
+            h = xm["test"].loc["holidays"]
+            a(f"- **Christmas {xm['years'].index[-1]}:** {h['papers']:.0f} papers from 24 to {xm['last']} December, {100 * h['level']:.0f}% of the "
+              f"ordinary pace of that autumn; {100 * h['usual']:.0f}% in earlier years (p = {h['p']:.3f}, figure 27)."
+              + (f" In the years with Christmas on the same weekday it was {100 * xm['test'].loc['holidays, same calendar', 'usual']:.0f}% "
+                 f"(p = {xm['test'].loc['holidays, same calendar', 'p']:.3f})." if "holidays, same calendar" in xm["test"].index else ""))
     auth = extras.get("authorship")
     if auth is not None:
         s = auth.summary

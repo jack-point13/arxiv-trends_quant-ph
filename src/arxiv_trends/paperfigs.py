@@ -333,7 +333,7 @@ def cap(run):
     """The submission cap: obeyed, almost never in the way."""
     t, m = _monthly(run, "test_pile_up"), _monthly(run, "cap_months")
     g = run.paper("cap_under_growth_submitters")
-    fig, (a, b, c) = _fig(WIDE, 2.25, 1, 3, width_ratios=[1, 1, 1.1])
+    fig, (a, b, c) = _fig(WIDE, 2.65, 1, 3, width_ratios=[1, 1, 1.1])
     for k, col in (("exactly_two", BLUE), ("three_plus", ORANGE)):
         e, se = t[f"{k}_expected"], t[f"{k}_se"]
         on = se.notna()
@@ -377,7 +377,7 @@ def expectations(run):
     v, lo, hi = (t[k].astype(float) for k in ("value", "lo", "hi"))
     z = (v - (lo + hi) / 2) / ((hi - lo) / 2)
     y = np.arange(len(t))[::-1]
-    fig, ax = _fig(COL, 2.75)
+    fig, ax = _fig(COL, 2.45)
     ax.axvspan(-1, 1, color=GRID, lw=0)
     ax.axvline(0, color=AXIS, lw=0.6)
     for i, k in zip(y, t.index):
@@ -434,7 +434,7 @@ def hands(run):
 def pens(run):
     """One paper, one submitter: how much the busiest send in, and who submits."""
     t = run.paper("test_pens").loc[2005:]
-    fig, (a, b) = _fig(COL, 1.75, 1, 2)
+    fig, (a, b) = _fig(COL, 1.6, 1, 2)
     a.plot(t.index, t["top_1pct"], color=INK)
     a.plot(t.index[-1], t["top_1pct"].iloc[-1], "o", ms=3.2, color=INK)
     a.set_ylabel("Papers of the busiest 1%")
@@ -459,7 +459,7 @@ def buckets(run):
     t = t.join(o)
     t.index = pd.PeriodIndex(t.index, freq="Q").to_timestamp(how="start") + pd.Timedelta(days=45)
     t = t["2010":]
-    fig, axes = _fig(COL, 3.0, 2, 2, sharex=True)
+    fig, axes = _fig(COL, 2.45, 2, 2, sharex=True)
     axes = axes.ravel()
     for ax, k, name in zip(axes, ("pages", "words", "spread", "revised"),
                            ("Pages", "Words in the abstract", "Spread of abstracts", "Revised in 30 days")):
@@ -597,18 +597,42 @@ def mornings(run):
 def christmas(run):
     d = run.paper("christmas", index_col=None)
     bands = list(dict.fromkeys(d["band"]))
-    fig, ax = _fig(COL, 1.93)
+    fig, (ax, b) = _fig(COL, 2.4, 2, 1, gridspec_kw={"height_ratios": [1.3, 1]})
     for j, ((era, g), c) in enumerate(zip(d.groupby("era", sort=True), RAMP)):
         x = np.array([bands.index(b) for b in g["band"]]) + 0.2 * (j - 1)
         ax.vlines(x, 100 * g["lo"], 100 * g["hi"], color=c, lw=1)
         ax.plot(x, 100 * g["level"], "o", ms=3.5, color=c, label=era.replace("-", "\u2013"))
     ax.axhline(100, color=INK, lw=0.7)
-    ax.set_xticks(range(len(bands)), [b.replace("-", "\u2013") for b in bands], rotation=45, ha="right")
-    ax.set_ylabel("Of an ordinary weekday")
-    ax.set_ylim(30, 160)
+    ax.set_xticks(range(len(bands)), [b.replace("-", "\u2013").replace(" ", "\n") for b in bands], fontsize=7)
+    ax.set_ylabel("Weekdays")
+    ax.set_ylim(30, 185)
     _pct(ax)
     ax.legend(loc="upper right", ncols=3, columnspacing=0.8, handletextpad=0.2)
+    res = _last_christmas(run)
+    t, h = res["years"], res["test"].loc["holidays"]
+    err = 196 * t["holidays_level"] * np.sqrt(1 / t["papers"] + 1 / t["autumn"])
+    b.axhspan(100 * h["lo"], 100 * h["hi"], color="#e6e6e6", lw=0)
+    b.axhline(100 * h["usual"], color=INK, lw=0.7, ls=(0, (4, 3)))
+    b.vlines(t.index, 100 * t["holidays_level"] - err, 100 * t["holidays_level"] + err, color=[GREY] * (len(t) - 1) + [BLUE], lw=1)
+    b.scatter(t.index, 100 * t["holidays_level"], s=12, color=[GREY] * (len(t) - 1) + [BLUE], zorder=3)
+    b.set_ylim(0, 110)
+    b.set_ylabel(f"24\u2013{res['last']} December")
+    _pct(b)
+    _letters([ax, b])
     return fig
+
+
+def _christmas_numbers(run) -> dict:
+    t = _last_christmas(run)["test"]
+    h, r, s = (t.loc[k] for k in ("holidays", "rush", "holidays, same calendar"))
+    pc = lambda v: f"{100 * v:.0f}\\%"
+    return {"Level": pc(h["level"]), "Usual": pc(h["usual"]), "P": f"{h['p']:.3f}", "Papers": f"{h['papers']:.0f}", "Due": f"{h['expected']:.0f}",
+            "Rush": pc(r["level"]), "RushUsual": pc(r["usual"]), "SameUsual": pc(s["usual"]), "SameP": f"{s['p']:.2f}"}
+
+
+def _last_christmas(run):
+    from .christmas import run as christmas_years
+    return christmas_years(run.daily)
 
 
 def robustness(run):
@@ -618,7 +642,7 @@ def robustness(run):
              "data to 2026-06-30": "data to June 2026", "no QIP terms": "no conference terms",
              "no COVID or cap terms": "no pandemic or cap terms",
              "centre allowed up to the end": "centre up to the last day", "last year not searched": "centre a year before the end"}
-    fig, ax = _fig(COL, 2.1)
+    fig, ax = _fig(COL, 1.8)
     y = np.arange(len(d))
     ax.hlines(y, d["lo95"], d["hi95"], color=RAMP[0], lw=1.2)
     ax.hlines(y, d["lo50"], d["hi50"], color=BLUE, lw=3.2)
@@ -636,7 +660,7 @@ def robustness(run):
 
 def hindcast(run):
     d = run.paper("hindcast", index_col=None)
-    fig, ax = _fig(COL, 1.68)
+    fig, ax = _fig(COL, 1.4)
     for h, g in d.groupby("horizon"):
         x = {1: 0, 2: 1, 3: 2, 5: 3, 10: 4}[h]
         j = np.linspace(-0.22, 0.22, len(g))
@@ -915,6 +939,7 @@ def numbers(run) -> dict:
         "perDayNow": f"{y.per_day[Y]:.0f}", "perWeekdayNow": f"{y.per_weekday[Y]:.0f}",
         "listFirst": f"{med[1996]:.0f}", "listTwelve": f"{med[2012]:.0f}", "listNow": f"{med[Y]:.0f}", "listEighteen": f"{med[2018]:.0f}",
         "newEighteen": f"{a['primary'].groupby(a.index.year).median()[2018]:.0f}",
+        **{f"xmas{q}": f for q, f in _christmas_numbers(run).items()},
         "xmasListed": int((x.listed > 100).sum()), "xmasBatches": len(x),
         "growthInfl": pc(G(1996, 2000).growth_pct_per_year), "growthNow": pc(L.growth_pct_per_year),
         "peopleUp": pc(up("people")), "pppUp": pc(up("papers_per_person")), "teamDown": pc(-up("team")),

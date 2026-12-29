@@ -59,13 +59,16 @@ Correction, later the same day: the data of 24 December turned out to stop at 14
 so the paper now ends with 23 December. Run again without the incomplete day, the test gives
 p = 0.33 for pages and 0.13 for words. Nothing changes in the reading.
 
+With complete data up to 27 December, received later still, the paper quotes p = 0.30 for pages and
+0.13 for words. The reading is the same.
+
 
 ---
 
 ## 3. The spread of the lengths of abstracts in 2027, added on 29 December 2026
 
 In the papers of 2026 the lengths of abstracts are closer to each other than their old trend
-suggests, but not significantly so (p = 0.078 after correction). If the same few tools help to
+suggests, but not significantly so (p = 0.077 after correction). If the same few tools help to
 write many abstracts, this goes on.
 
 * Sample, test and rule as in prediction 2, with the correction now for three tests. The

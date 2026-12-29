@@ -9,7 +9,7 @@ The short introduction is in the [README](../README.md), the calibration in
 | --- | --- | --- |
 | `--category` | `quant-ph` | Any arXiv category |
 | `--start` | `archive` | ISO date, or `archive` = arXiv's first month (Aug 1991) |
-| `--end` | last complete day (US Eastern) | ISO date |
+| `--end` | last full day in the data (US Eastern) | ISO date |
 | `--listing` | `primary` | `primary`, `crosslist` or `all` (the API's `cat:` returns all three; filtering happens locally) |
 | `--day` | `et` | `et` (US Eastern date), `utc`, or `arxiv-cycle` (14:00 ET cutoff, weekdays only) |
 | `--control` | none | Second category processed the same way |
@@ -147,6 +147,7 @@ output/<category>_<start>_<end>/
   figures/07..13                team-size heatmap, percentiles, shares, growth by team size,
                                 growth split, community and cohorts, concentration and network
   tables/active_authors_by_generation.csv  active authors per year by year of first paper
+  tables/christmas_*.csv, figures/27  the days around Christmas against earlier years
   figures/14..17                event counterfactuals (excess shaded), event screen against
                                 placebo dates, break dates, one specification curve per event
   report.md                     key numbers, event verdicts, checks, links to every output
@@ -314,9 +315,18 @@ Tables: `growth_regimes.csv`, `growth_regime_curves.csv`,
 `team_size_groups_quarterly.csv`, `candidate_dates.csv` (and
 `topics_quarterly.csv` with topics).
 
-The last complete day is today in US Eastern time minus three days, and
-trailing days whose count is far below the same weekday's recent median (not
-yet announced when fetched) are trimmed and flagged.
+**The last day.** arXiv shows a paper once it is announced, and every announcement ends at a
+14:00 US Eastern cut-off. The day of the last visible paper is therefore cut short, and all days before
+it are full, however few papers a holiday brings. The analysis ends with the last full day.
+Submitters and versions come from a second source that may reach less far; the tests that
+need them end where at least 95% of a day's papers have a known submitter.
+
+**Christmas** (figure 27, `christmas_*.csv`). The papers of 24 to 31 December, or as far as
+the latest year goes, are compared with the pace of 3 November to 15 December of the same year,
+weekday by weekday and without Thanksgiving. The latest year is tested against
+the pooled level of up to twenty years before. Its uncertainty is that of counting, times a
+factor estimated from the scatter between the earlier years. A second comparison uses only the
+years in which Christmas fell on the same weekday, since the calendar decides whether a weekend follows it.
 
 ## Figures
 

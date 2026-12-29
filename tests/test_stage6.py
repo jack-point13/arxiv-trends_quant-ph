@@ -1,5 +1,5 @@
 """Stage 6: growth regimes, packaged candidate dates and topics, the
-ragged-tail trim and control figures."""
+last full day, Christmas and control figures."""
 
 from __future__ import annotations
 
@@ -14,7 +14,9 @@ import pytest
 
 from arxiv_trends import candidates as cd
 from arxiv_trends.models.acceleration import VERDICT, AccelSpec, fit_series
-from arxiv_trends.pipeline import trim_ragged_tail
+from arxiv_trends import christmas
+from arxiv_trends.pipeline import last_full_day
+from arxiv_trends.store import MonthCache
 
 from synth import make_daily
 
@@ -96,16 +98,6 @@ def test_topics_loader_and_flags():
     flags = cd.topic_flags(titles, topics)
     assert flags.loc[0, "error correction"] and flags.loc[1, "foundations"]
     assert not flags.loc[2].any()
-
-
-def test_ragged_tail_trim():
-    daily, _ = make_daily(start="2024-01-01", end="2024-06-30", seed=5, level0=40.0, growth=0.0)
-    cut = daily.copy()
-    cut.iloc[-2:, cut.columns.get_loc("papers")] = [3, 0]
-    trimmed, n = trim_ragged_tail(cut)
-    assert n == 2 and trimmed.index[-1] == daily.index[-3]
-    same, n0 = trim_ragged_tail(daily)
-    assert n0 == 0 and len(same) == len(daily)
 
 
 def test_no_platform_specific_date_formats():
@@ -228,16 +220,6 @@ def test_qip_terms_only_for_quant_ph():
     assert not any("QIP" in n.label for n in nuisance_for_category("hep-ex"))
 
 
-def test_partial_last_day_dropped():
-    from arxiv_trends.pipeline import trim_partial_last_day
-    idx = pd.date_range("2026-12-20", "2026-12-24")
-    daily = pd.DataFrame({"papers": 40}, index=idx)
-    early = pd.DataFrame({"published": pd.date_range("2026-12-24 05:00", "2026-12-24 18:58", periods=40, tz="UTC")})
-    late = pd.DataFrame({"published": pd.date_range("2026-12-24 05:00", "2026-12-25 04:00", periods=40, tz="UTC")})
-    assert trim_partial_last_day(daily, early)[1] == 1
-    assert trim_partial_last_day(daily, late)[1] == 0
-
-
 def _mini(rows):
     return pd.DataFrame([{"day": pd.Timestamp(d), "authors": a, "n_person_authors": len(a), "is_collaboration": False}
                          for d, a in rows])
@@ -266,3 +248,33 @@ def test_paper_announcement_batches():
     assert a.loc["2026-12-11", "primary"] == 1 and a.loc["2026-12-14"].tolist() == [1, 2]
 
 
+@pytest.mark.parametrize("last, end, fetched, expected", [
+    ("2026-12-28 18:59", "2026-12-28", "2026-12-29", "2026-12-27"),      # cut off at 14:00 US Eastern on the 28th
+    ("2026-12-28 18:59", "2026-12-25", "2026-12-29", "2026-12-25"),      # an earlier end is full
+    ("2026-12-24 18:58", "2026-12-26", "2026-12-28", "2026-12-23"),      # nothing announced over the holidays
+    ("2026-12-28 18:59", "2026-12-31", "2027-02-01", "2026-12-31"),      # fetched long after: quiet days are quiet days
+])
+def test_last_full_day(tmp_path, last, end, fetched, expected):
+    from datetime import date
+    from arxiv_trends.fetch import empty_papers
+    cache = MonthCache(tmp_path, "sim")
+    p = pd.DataFrame({"published": pd.to_datetime(["2026-12-20 12:00", last], utc=True), "base_id": ["a", "b"], "authors": [["A"], ["B"]],
+                      "categories": [["sim"], ["sim"]]}).reindex(columns=empty_papers().columns)
+    cache.save(2026, 12, p, {"fetched_at": f"{fetched}T19:00:00+00:00", "complete": True})
+    assert last_full_day(cache, date.fromisoformat(end)) == date.fromisoformat(expected)
+
+
+def _calm_christmases(seed: int, factor: float = 1.0) -> pd.Series:
+    """Ten years with the same quiet Christmas; ``factor`` lifts the last one, which ends on the 27th."""
+    idx = pd.date_range("2008-01-01", "2026-12-27")
+    level = 15 * 1.08 ** ((idx - idx[0]).days / 365.25) * np.where(idx.dayofweek >= 5, 0.35, 1.2)
+    level = level * np.where((idx.month == 12) & (idx.day >= 24), 0.55, 1.0) * np.where(idx >= "2026-12-24", factor, 1.0)
+    return pd.Series(np.random.default_rng(seed).poisson(level), index=idx)
+
+
+def test_christmas_finds_a_busy_one_and_leaves_calm_ones_alone():
+    calm = [christmas.run(_calm_christmases(s))["test"].loc["holidays"] for s in range(200)]
+    assert np.mean([c["p"] < 0.05 for c in calm]) < 0.09
+    assert np.mean([c["usual"] for c in calm]) == pytest.approx(0.55, abs=0.02)
+    busy = [christmas.run(_calm_christmases(s, 1.6)) for s in range(40)]
+    assert np.mean([b["test"].loc["holidays", "p"] < 0.05 for b in busy]) > 0.8 and busy[0]["last"] == 27
