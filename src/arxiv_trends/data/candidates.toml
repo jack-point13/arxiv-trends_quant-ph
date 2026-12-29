@@ -1,0 +1,220 @@
+# Candidate influence dates for arxiv-trends.
+#
+# These are dates that *might* coincide with a change in submission
+# patterns. The program never treats them as causes: it estimates when a
+# change happened from the data alone, then reports which of these dates
+# fall inside (or outside) the estimated range.
+#
+# Fields
+#   date      ISO date (US time zone of the announcement where it matters)
+#   end       optional end date, for periods rather than single days
+#   name      short label used in figures and tables
+#   kind      ai_model | ai_tool | ai_policy | field | policy | global
+#   scope     "all" (any category), a category such as "quant-ph", or
+#             "topic:<topic name>" for an event that concerns one topic
+#   source    where the date was checked
+#   check     "primary" (the announcer's own page) or "secondary" (press or
+#             a reference work); checked on 17 December 2026
+#   note      one line of context
+#
+# Add your own with --candidates FILE (same format); --candidates-mode
+# replace uses only yours.
+
+[[candidate]]
+date = "2020-03-11"
+name = "COVID-19 declared a pandemic"
+kind = "global"
+scope = "all"
+source = "https://pubmed.ncbi.nlm.nih.gov/32191675/"
+check = "secondary"
+note = "WHO declaration; conferences moved online through 2020-21."
+
+[[candidate]]
+date = "2022-10-04"
+name = "Nobel Prize in Physics 2022"
+kind = "field"
+scope = "quant-ph"
+source = "https://www.nobelprize.org/prizes/physics/2022/press-release/"
+check = "primary"
+note = "Aspect, Clauser, Zeilinger: entanglement and quantum information science."
+
+[[candidate]]
+date = "2022-11-30"
+name = "ChatGPT"
+kind = "ai_model"
+scope = "all"
+source = "https://openai.com/index/chatgpt/"
+check = "primary"
+note = "Public research preview, GPT-3.5 series."
+
+[[candidate]]
+date = "2023-01-31"
+name = "arXiv policy on generative AI tools"
+kind = "ai_policy"
+scope = "all"
+source = "https://blog.arxiv.org/2023/01/31/arxiv-announces-new-policy-on-chatgpt-and-similar-tools"
+check = "primary"
+note = "Generative AI cannot be an author; authors are responsible for all content."
+
+[[candidate]]
+date = "2023-03-14"
+name = "GPT-4"
+kind = "ai_model"
+scope = "all"
+source = "https://openai.com/index/gpt-4/"
+check = "primary"
+note = "Available to paying ChatGPT users and through an API waitlist."
+
+[[candidate]]
+date = "2024-03-04"
+name = "Claude 3"
+kind = "ai_model"
+scope = "all"
+source = "https://www.anthropic.com/news/claude-3-family"
+check = "primary"
+note = "Haiku, Sonnet and Opus."
+
+[[candidate]]
+date = "2024-05-13"
+name = "GPT-4o"
+kind = "ai_model"
+scope = "all"
+source = "https://openai.com/index/hello-gpt-4o/"
+check = "primary"
+note = "GPT-4-level model made available to free ChatGPT users."
+
+[[candidate]]
+date = "2024-06-20"
+name = "Claude 3.5 Sonnet"
+kind = "ai_model"
+scope = "all"
+source = "https://www.anthropic.com/news/claude-3-5-sonnet"
+check = "primary"
+note = "Announced 20 June 2024 (US); free in Claude.ai."
+
+[[candidate]]
+date = "2024-09-12"
+name = "OpenAI o1-preview"
+kind = "ai_model"
+scope = "all"
+source = "https://openai.com/index/introducing-openai-o1-preview/"
+check = "primary"
+note = "First widely available reasoning model."
+
+[[candidate]]
+date = "2024-12-09"
+name = "Google Willow"
+kind = "field"
+scope = "topic:error correction"
+source = "https://blog.google/technology/research/google-willow-quantum-chip/"
+check = "primary"
+note = "Error correction below the surface-code threshold."
+
+[[candidate]]
+date = "2025-01-20"
+name = "DeepSeek-R1"
+kind = "ai_model"
+scope = "all"
+source = "https://www.deepseek.com/en/news/deepseek-r1/"
+check = "primary"
+note = "Open-weights reasoning model."
+
+[[candidate]]
+date = "2025-02-02"
+name = "OpenAI deep research"
+kind = "ai_tool"
+scope = "all"
+source = "https://openai.com/index/introducing-deep-research/"
+check = "primary"
+note = "Agent that writes cited research reports; Plus users from 25 Feb 2025."
+
+[[candidate]]
+date = "2025-02-04"
+end = "2025-12-31"
+name = "International Year of Quantum"
+kind = "field"
+scope = "quant-ph"
+source = "https://home.cern/news/news/knowledge-sharing/official-launch-quantum-year"
+check = "secondary"
+note = "UN year; opening ceremony at UNESCO, Paris, 4 February 2025."
+
+[[candidate]]
+date = "2025-02-24"
+name = "Claude Code preview"
+kind = "ai_tool"
+scope = "all"
+source = "https://www.scriptbyai.com/claude-code-timeline/"
+check = "secondary"
+note = "Research preview of the coding agent."
+
+[[candidate]]
+date = "2025-03-25"
+name = "Gemini 2.5 Pro"
+kind = "ai_model"
+scope = "all"
+source = "https://blog.google/technology/google-deepmind/gemini-model-thinking-updates-march-2025/"
+check = "primary"
+note = "Reasoning model, experimental release."
+
+[[candidate]]
+date = "2025-05-22"
+name = "Claude 4 and Claude Code GA"
+kind = "ai_tool"
+scope = "all"
+source = "https://www.anthropic.com/news/claude-4"
+check = "primary"
+note = "Claude Opus 4 and Sonnet 4; Claude Code generally available."
+
+[[candidate]]
+date = "2025-08-07"
+name = "GPT-5"
+kind = "ai_model"
+scope = "all"
+source = "https://openai.com/index/gpt-5-new-era-of-work/"
+check = "primary"
+note = "Default model in ChatGPT, including the free tier."
+
+[[candidate]]
+date = "2025-10-07"
+name = "Nobel Prize in Physics 2025"
+kind = "field"
+scope = "quant-ph"
+source = "https://www.nobelprize.org/prizes/physics/2025/press-release/"
+check = "primary"
+note = "Clarke, Devoret, Martinis: macroscopic quantum tunnelling in circuits."
+
+[[candidate]]
+date = "2025-10-31"
+name = "arXiv CS review-paper rule"
+kind = "policy"
+scope = "cs"
+source = "https://blog.arxiv.org/2025/10/31/attention-authors-updated-practice-for-review-articles-and-position-papers-in-arxiv-cs-category/"
+check = "primary"
+note = "CS reviews and position papers need prior peer review."
+
+[[candidate]]
+date = "2025-11-18"
+name = "Gemini 3"
+kind = "ai_model"
+scope = "all"
+source = "https://blog.google/technology/ai/google-ai-updates-november-2025/"
+check = "primary"
+note = "Gemini 3 Pro and Deep Think."
+
+[[candidate]]
+date = "2026-06-09"
+name = "Claude Fable 5 and Mythos 5"
+kind = "ai_model"
+scope = "all"
+source = "https://www.anthropic.com/news/claude-fable-5-mythos-5"
+check = "primary"
+note = "Access suspended 12 June to 1 July 2026."
+
+[[candidate]]
+date = "2026-10-01"
+name = "arXiv submission cap"
+kind = "policy"
+scope = "all"
+source = "https://www.timeshighereducation.com/node/745300"
+check = "secondary"
+note = "Two submissions per submitter per calendar month, all categories."

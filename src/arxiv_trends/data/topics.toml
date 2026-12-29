@@ -1,0 +1,43 @@
+# Topic families for title-based topic shares (no abstracts are used).
+#
+# Each topic has a name and a list of regular expressions matched,
+# case-insensitively, against paper titles. A paper can belong to several
+# topics. Keyword matching is crude: "learning" also matches titles that
+# use the word in its everyday sense. Edit freely; pass your own file with
+# --topics FILE.
+
+[[topic]]
+name = "algorithms and circuits"
+patterns = ["algorithm", "circuit", "variational", "\\bqaoa\\b", "\\bvqe\\b", "compil", "quantum comput", "\\bqubits?\\b"]
+
+[[topic]]
+name = "error correction"
+patterns = ["error.correct", "\\bcodes?\\b", "decod", "fault.toleran", "logical qubit", "surface code"]
+
+[[topic]]
+name = "communication and networks"
+patterns = ["key distribution", "\\bqkd\\b", "cryptograph", "network", "communication", "repeater", "teleport"]
+
+[[topic]]
+name = "sensing and metrology"
+patterns = ["sensing", "sensor", "metrolog", "parameter estimation", "fisher information", "magnetometr", "interferomet"]
+
+[[topic]]
+name = "foundations"
+patterns = ["\\bbell\\b", "nonlocal", "contextual", "foundation", "interpretation", "measurement problem", "realism", "wigner's friend", "wave.function collapse"]
+
+[[topic]]
+name = "open systems and thermodynamics"
+patterns = ["open quantum", "lindblad", "master equation", "thermodynam", "dissipat", "non-markov", "decoherence"]
+
+[[topic]]
+name = "many-body and simulation"
+patterns = ["many-body", "spin chain", "hamiltonian", "quantum simulat", "lattice", "tensor network"]
+
+[[topic]]
+name = "photonics and optics"
+patterns = ["photon", "optic", "cavity", "laser", "squeez"]
+
+[[topic]]
+name = "machine learning and AI"
+patterns = ["machine learning", "neural", "deep learning", "reinforcement learning", "language model", "\\bllms?\\b", "transformer", "generative", "\\bagents?\\b", "artificial intelligence", "\\bai\\b"]

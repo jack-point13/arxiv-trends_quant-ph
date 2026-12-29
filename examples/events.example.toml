@@ -1,0 +1,29 @@
+# Custom events for arxiv-trends (run with: --events examples/events.example.toml)
+# Each [[event]] needs a name and either a date or a search window [start, end].
+# shape: step | slope | ramp | pulse | break   (see README, "Event screening")
+# Everything else is optional; defaults in brackets.
+
+[[event]]
+name = "QIP 2025 deadline rush"
+label = "QIP 2025"                 # short name used in figures
+date = "2024-10-05"
+shape = "pulse"                    # a short bump that decays
+half_life_months = [0.25, 0.5, 1]  # grid to estimate the decay over [1, 3, 6, 12, 24]
+pre_years = 3                      # [5]
+post_months = 2                    # excess measured over this window [24]
+fit_extra_months = 2               # model fitted this far beyond it [12]
+outcomes = ["papers", "solo_share"]
+
+[[event]]
+name = "Google Willow announcement"
+label = "Willow"
+date = "2024-12-09"
+shape = "ramp"                     # a level shift phased in over an estimated width
+ramp_months = [1, 3, 6]
+alternatives = ["step", "slope"]   # also fitted and compared by AIC
+
+[[event]]
+name = "International Year of Quantum"
+label = "IYQ 2025"
+search = ["2024-10-01", "2025-06-30"]   # date estimated from the data within this window
+shape = "slope"

@@ -1,0 +1,12 @@
+# downloaded data hold names of authors and submitters: never commit them
+cache/
+output/
+*.parquet
+
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
