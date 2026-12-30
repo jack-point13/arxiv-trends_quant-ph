@@ -64,10 +64,12 @@ THIN = "\u2009"            # thin space for thousands
 SQUARE = (7.2, 7.2)        # 1080 x 1080 px at 150 dpi
 WIDE = (12.0, 6.75)        # 1800 x 1012 px at 150 dpi (slides, reports)
 PAPER = (9.0, 5.4)         # included at 7.0 in (\\textwidth): text lands at 7-8 pt
+SIZES = {"wide": WIDE, "square": SQUARE, "paper": PAPER}
 DPI = 150
 
 MODE = "report"
 _FONT_FAMILY = None
+FONTS = [("fonts", name) for name in ("Inter-Regular.otf", "Inter-SemiBold.otf", "EBGaramond-Regular.ttf")]
 
 
 def set_mode(mode: str) -> None:
@@ -103,10 +105,10 @@ def _install_fonts() -> str:
     target = Path(tempfile.gettempdir()) / f"arxiv-trends-fonts-{__version__}"
     try:
         target.mkdir(parents=True, exist_ok=True)
-        for name in ("Inter-Regular.otf", "Inter-SemiBold.otf", "EBGaramond-Regular.ttf"):
-            dest = target / name
+        for parts in FONTS:
+            dest = target / parts[-1]
             if not dest.exists():
-                with resources.as_path("fonts", name) as src:
+                with resources.as_path(*parts) as src:
                     shutil.copyfile(src, dest)
             font_manager.fontManager.addfont(str(dest))
         _FONT_FAMILY = "Inter"
@@ -164,7 +166,7 @@ def figure(shape: str = "wide", nrows: int = 1, ncols: int = 1, height_ratios=No
     apply()
     if MODE == "paper":
         shape = "paper"
-    size = {"square": SQUARE, "paper": PAPER}.get(shape, WIDE)
+    size = SIZES.get(shape, WIDE)
     if shape == "paper" and (nrows >= 3 or (mosaic is not None and len(mosaic) >= 3)):
         size = (PAPER[0], PAPER[1] * 1.45)
     gs = {}
@@ -179,7 +181,7 @@ def figure(shape: str = "wide", nrows: int = 1, ncols: int = 1, height_ratios=No
     if shape == "paper":
         fig.get_layout_engine().set(rect=(0.0, 0.0, 1.0, 1.0 - 0.32 / size[1]), h_pad=0.05, w_pad=0.06, hspace=0.06, wspace=0.06)
     else:
-        top = 1 - (1.1 if shape == "square" else 0.95) / size[1]
+        top = 1 - (1.1 if size[0] < 8 else 0.95) / size[1]
         bottom = 0.58 / size[1]
         fig.get_layout_engine().set(rect=(0.0, bottom, 1.0, top - bottom), h_pad=0.06, w_pad=0.08,
                                     hspace=0.05, wspace=0.05)

@@ -15,7 +15,7 @@ import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from . import __version__
+from . import __version__, addon
 from ._deps import CORE, STAGE_DEPS, check_python, require
 from .config import (ARXIV_API_URL, ARXIV_START, DAY_DEFINITIONS, DEFAULT_CATEGORY,
                      DEFAULT_CONTACT, DEFAULT_PAGE_SIZE, IMPLEMENTED_STAGES, LISTINGS,
@@ -110,6 +110,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--figure-style", choices=("report", "paper"), default="report",
                    help="report: wide and square figures with headline titles; paper: one figure per result, "
                         "serif type, panel letters and captions in .caption.txt files")
+    if addon.load():
+        addon.load().add_arguments(r)
     r.add_argument("--paper", action="store_true", help="also write the tables behind the written paper (paper/tables) and its own set of figures (paper/figures)")
     r.add_argument("--oai-url", default=OAI_URL, help=argparse.SUPPRESS)
     r.add_argument("--api-url", default=ARXIV_API_URL, help=argparse.SUPPRESS)
@@ -145,7 +147,7 @@ def _cmd_run(a) -> int:
                     contact=a.contact, api_url=a.api_url, page_size=a.page_size,
                     bootstrap_n=a.bootstrap_n, max_harmonics=a.max_harmonics, events_file=a.events,
                     events_mode=a.events_mode, placebo_n=a.placebo_n, event_sims=a.event_sims,
-                    event_robustness=a.event_robustness, figure_style=a.figure_style,
+                    event_robustness=a.event_robustness, figure_style=a.figure_style, addons=addon.chosen(a),
                     paper=a.paper, candidates_file=a.candidates, candidates_mode=a.candidates_mode,
                     topics_file=a.topics, topic_analysis=a.topic_analysis,
                     regime_search=((a.regime_search[0], None if a.regime_search[1] == "auto" else a.regime_search[1])

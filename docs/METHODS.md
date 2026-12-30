@@ -232,7 +232,8 @@ Optional keys: `alternatives` (other shapes to compare by AIC), `pre_years`, `po
    effect at 80% power, and **calibrated intervals** widened by the simulated critical value),
    and a robustness grid (date ±3 months × daily/weekly/monthly × 3/5-year window ×
    quadratic/linear trend × outliers kept/dropped × primary/all listings × ET/UTC days).
-5. *Secondary outcomes* with placebo p-values, Holm-corrected.
+5. *Secondary outcomes* with placebo p-values, Holm-corrected. A share with fewer than 200
+   cases in the window (computer science in hep-th, say) is left out: it cannot carry the model.
 
 Verdicts use fixed wording: "unusual relative to placebo dates" (placebo p < 0.05), "not
 distinguishable from ordinary variation", "insufficient data", "not in range", "no break

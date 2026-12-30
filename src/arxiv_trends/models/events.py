@@ -29,6 +29,7 @@ from typing import Callable
 
 import numpy as np
 import pandas as pd
+from scipy.special import expit
 
 from .basis import YEAR_DAYS, easter
 from .eventspec import EventSpec
@@ -36,6 +37,7 @@ from .eventspec import EventSpec
 log = logging.getLogger(__name__)
 HARMONICS = 3
 N_DRAWS = 400
+MIN_CASES = 200          # about ten per term of the largest event model
 
 
 # --------------------------------------------------------------------------- #
@@ -214,7 +216,7 @@ def glm(outcome: Outcome, X: np.ndarray, alpha: float | None):
 def _mean(outcome: Outcome, eta: np.ndarray) -> np.ndarray:
     if outcome.trials is None:
         return np.exp(np.clip(eta + outcome.offset, -30, 30))
-    return outcome.trials / (1 + np.exp(-eta))
+    return outcome.trials * expit(eta)
 
 
 def _rel_fn(outcome: Outcome, X, idx, post):
@@ -388,9 +390,12 @@ def outcome_for(frame: pd.DataFrame, name: str) -> Outcome | None:
     if num is None or num not in frame or den not in frame:
         return None
     trials = frame[den].to_numpy(dtype=float)
-    if (trials <= 0).any() or frame[num].sum() == 0:
+    cases = frame[num].to_numpy(dtype=float)
+    # A share met only a few times (or nearly always) cannot carry a trend, a
+    # season and an event: the fit runs away to infinite coefficients.
+    if (trials <= 0).any() or min(cases.sum(), (trials - cases).sum()) < MIN_CASES:
         return None
-    return Outcome(name, frame[num].to_numpy(dtype=float), off, trials)
+    return Outcome(name, cases, off, trials)
 
 
 # --------------------------------------------------------------------------- #
@@ -589,7 +594,9 @@ def break_search(daily: pd.DataFrame, max_breaks: int = 6, min_sep_months: int =
 def _spline_basis(f, origin):
     from .basis import bspline_basis
     t = _years(f["mid"], origin)
-    return bspline_basis(t, int(max(4, round(t.max() * 2))), 0, t.max())[:, 1:]
+    # The full basis contains the constant and the straight line, which the base
+    # design already holds, so two of its columns are left out.
+    return bspline_basis(t, int(max(4, round(t.max() * 2))), 0, t.max())[:, 2:]
 
 
 # --------------------------------------------------------------------------- #
@@ -946,6 +953,7 @@ def _secondary(frame, ev, date, nz, rng, variant_daily, placebo_dates_=(), nuisa
             continue
         f = stat(date, name, nz)
         if f is None:
+            log.info("%s: %s left out (no data, or fewer than %d cases)", ev.name, name, MIN_CASES)
             continue
         pz = []
         for d in pl:

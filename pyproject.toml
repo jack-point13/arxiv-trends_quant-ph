@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arxiv-trends"
-version = "1.0.0"
+version = "1.0.1"
 description = "Who writes the papers, how many, and since when: submission trends of one arXiv category"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -31,9 +31,11 @@ arxiv-trends = "arxiv_trends.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+exclude = ["arxiv_trends.private*"]
 
 [tool.setuptools.package-data]
 arxiv_trends = ["fonts/*.otf", "fonts/*.ttf", "fonts/*.txt", "data/*.toml", "data/*.json"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "src/arxiv_trends/private"]
+pythonpath = ["src", "tests"]

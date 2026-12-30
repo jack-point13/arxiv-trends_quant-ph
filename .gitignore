@@ -3,6 +3,9 @@ cache/
 output/
 *.parquet
 
+# your own additions (see src/arxiv_trends/addon.py)
+src/arxiv_trends/private/
+
 __pycache__/
 *.pyc
 .pytest_cache/

@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import addon
+
 THIN = "\u2009"
 
 
@@ -266,6 +268,8 @@ def build(out: Path, cfg, daily: pd.DataFrame, papers: pd.DataFrame, extras: dic
         a("## Figures")
         a("")
         L.extend(_figure_links(out, figs))
+    if extras.get("addons"):
+        L.extend(addon.load().report(extras["addons"], lambda p: _rel(p, out)))
         a("")
     tables = sorted((out / "tables").glob("*.csv"))
     if tables:

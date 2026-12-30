@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from arxiv_trends.models import events as ev_mod
 from arxiv_trends.models.events import (ScreenConfig, VERDICTS, make_frame, screen_events, shape_columns,
                                         summary_table)
 from arxiv_trends.models.eventspec import DEFAULT_EVENTS, EventSpec, load_events, resolve_events
@@ -165,3 +166,32 @@ def test_robustness_grid_dimensions():
     assert set(rob["aggregation"]) == {"daily", "weekly", "monthly"}
     base = rob[(rob["aggregation"] == "weekly") & (rob["shift_months"] == 0) & (rob["trend"] == "quadratic")]
     assert (base["excess_lo_pct"] > 0).all()
+
+
+def _share_frame(rate, seed=3):
+    days = pd.date_range("2015-01-01", "2023-12-31")
+    rng = np.random.default_rng(seed)
+    papers = rng.poisson(9, len(days)) + 1
+    daily = pd.DataFrame({"papers": papers, "cs_listed": rng.binomial(papers, rate)}, index=days)
+    return ev_mod.make_frame(daily, "weekly")
+
+
+def test_rare_share_is_left_out():
+    """A share met a handful of times a year (computer science in hep-th) has no
+    finite fit; it is skipped instead of overflowing. An ordinary one is kept."""
+    assert ev_mod.outcome_for(_share_frame(0.001), "cs_share") is None
+    assert ev_mod.outcome_for(_share_frame(0.999), "cs_share") is None
+    assert ev_mod.outcome_for(_share_frame(0.1), "cs_share") is not None
+
+
+def test_share_mean_does_not_overflow():
+    out = ev_mod.Outcome("cs_share", np.array([0.0, 5.0]), np.zeros(2), np.array([10.0, 10.0]))
+    with np.errstate(all="raise", under="ignore"):
+        assert np.allclose(ev_mod._mean(out, np.array([-2000.0, 2000.0])), [0, 10])
+
+
+def test_reference_curve_has_no_redundant_column():
+    frame = ev_mod.make_frame(pd.DataFrame({"papers": 10.0}, index=pd.date_range("2010-01-01", "2024-12-31")), "monthly")
+    origin = frame["mid"].min()
+    X = np.column_stack([ev_mod.base_design(frame, origin)[0], ev_mod._spline_basis(frame, origin)])
+    assert np.linalg.matrix_rank(X) == X.shape[1]

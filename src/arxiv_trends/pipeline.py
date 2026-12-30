@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import checks, series
+from . import addon, checks, series
 from .config import (ARXIV_START, ARXIV_TZ, DEFAULT_CATEGORY, DEFAULT_CONTACT,
                      DEFAULT_PAGE_SIZE, IMPLEMENTED_STAGES, PIPELINE_STAGES,
                      PROVISIONAL_DAYS, ARXIV_API_URL, MIN_REQUEST_INTERVAL_S)
@@ -73,6 +73,7 @@ class RunConfig:
     event_sims: int = 100
     event_robustness: bool = True
     figure_style: str = "report"       # "report" (wide + square, headline titles) or "paper" (captions)
+    addons: tuple[str, ...] = ()       # outputs of a private folder, see addon.py
     paper: bool = False                # tables behind the written paper (paper/tables) and its own figures (paper/figures)
     candidates_file: Path | None = None        # extra (or replacement) candidate dates
     candidates_mode: str = "add"
@@ -244,6 +245,16 @@ def run(cfg: RunConfig) -> RunResult:
                           or date.today().isoformat(), events=tuple(extras.get("event_markers", ())))
             extras["figures"], fctx, fdaily, fextras = make_figures(out, ctx, daily, extras)
             log.info("Wrote %d figure files", len(extras["figures"]))
+            made = extras["addons"] = {}
+            for name in cfg.addons:
+                try:
+                    made[name] = addon.load().OUTPUTS[name](out, {
+                        "ctx": ctx, "daily": daily, "papers": selected, "extras": extras,
+                        "shown_ctx": fctx, "shown_daily": fdaily, "shown_extras": fextras})
+                    log.info("Wrote %d %s files", len(made[name]), name)
+                except Exception as exc:
+                    log.exception("%s output failed", name)
+                    flags.append({"kind": f"{name}-failed", "where": name, "detail": str(exc), "severity": "error"})
         except Exception as exc:
             log.exception("Figures failed")
             flags.append({"kind": "figures-failed", "where": "figures", "detail": str(exc), "severity": "error"})

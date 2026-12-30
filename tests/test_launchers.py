@@ -109,3 +109,25 @@ def test_pyz_runs_model_and_figures_with_bundled_font(pyz, filled_cache, tmp_pat
     assert (out_dir / "figures" / "06_diagnostics_square.pdf").exists()
     assert (out_dir / "tables" / "seasonal_components.csv").exists()
     assert "findfont" not in res.stderr
+
+
+def test_private_folder_is_optional(tmp_path):
+    """A folder ``private`` adds its own switches; the public file never carries it."""
+    import shutil
+    import zipfile
+    pkg = tmp_path / "src" / "arxiv_trends"
+    shutil.copytree(ROOT / "src" / "arxiv_trends", pkg, ignore=shutil.ignore_patterns("private", "__pycache__"))
+    shutil.copytree(ROOT / "tools", tmp_path / "tools")
+
+    def helptext():
+        return subprocess.run([sys.executable, "-m", "arxiv_trends", "run", "--help"], capture_output=True, text=True,
+                              env={**os.environ, "PYTHONPATH": str(tmp_path / "src")}).stdout
+    assert "--mine" not in helptext() and "--category" in helptext()
+    (pkg / "private").mkdir()
+    (pkg / "private" / "__init__.py").write_text(
+        "OUTPUTS = {'mine': None}\n\ndef add_arguments(p):\n    p.add_argument('--mine', action='store_true')\n")
+    assert "--mine" in helptext()
+    for flags, there in ([], False), (["--private"], True):
+        target = tmp_path / "out.pyz"
+        subprocess.run([sys.executable, str(tmp_path / "tools" / "build_pyz.py"), *flags, str(target)], check=True)
+        assert any("private/" in n for n in zipfile.ZipFile(target).namelist()) == there

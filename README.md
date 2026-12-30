@@ -53,7 +53,8 @@ figure of the paper and every number it quotes from the data. arXiv corrects its
 and then, so a later download may differ in the last digit.
 
 What was expected of papers that had not been looked at yet, and of those of 2027, is written
-down with its date in [PREDICTIONS.md](PREDICTIONS.md).
+down with its date in [PREDICTIONS.md](PREDICTIONS.md). The same questions were put to hep-th in
+[PREDICTIONS-hep-th.md](PREDICTIONS-hep-th.md), with the outcome.
 
 ## What it answers
 
